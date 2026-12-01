@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Unity Web Player | Hi Jump</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
+    <div id="unity-container" class="unity-desktop">
+      <div id="unity-fullscreen-container">
+        <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
+        <div id="unity-loading-container">
+          <div id="unity-loading-bar">
+            <div id="unity-logo"></div>
+            <div id="unity-progress-bar-empty">
+              <div id="unity-progress-bar-full"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="unity-warning"> </div>
+      <div id="unity-footer">
+        <div id="unity-logo-title-footer"></div>
+        <div id="unity-fullscreen-button"></div>
+        <div id="unity-build-title">Hi Jump</div>
+      </div>
+    </div>
+    <script>
+      let canvas = document.querySelector("#unity-canvas");
+      let fullscreenContainer = document.querySelector("#unity-fullscreen-container");
+
+      // Shows a temporary message banner/ribbon for a few seconds, or
+      // a permanent error message on top of the canvas if type=='error'.
+      // If type=='warning', a yellow highlight color is used.
+      // Modify or remove this function to customize the visually presented
+      // way that non-critical warnings and error messages are presented to the
+      // user.
+      function unityShowBanner(msg, type) {
+        var warningBanner = document.querySelector("#unity-warning");
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/HiJumpFirebaseTest.loader.js";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/HiJumpFirebaseTest.data",
+        frameworkUrl: buildUrl + "/HiJumpFirebaseTest.framework.js",
+        codeUrl: buildUrl + "/HiJumpFirebaseTest.wasm",
+        streamingAssetsUrl: "StreamingAssets",
+
+        // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
+        // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
+        // explicitly point to the element tree root that is displayed in fullscreen mode.
+        fullscreenElementID: "unity-fullscreen-container",
+
+        companyName: "DefaultCompany",
+        productName: "Hi Jump",
+        productVersion: "1.0",
+        showBanner: unityShowBanner,
+        // errorHandler: function(err, url, line) {
+        //    alert("error " + err + " occurred at line " + line);
+        //    // Return 'true' if you handled this error and don't want Unity
+        //    // to process it further, 'false' otherwise.
+        //    return true;
+        // },
+      };
+
+      // By default, Unity keeps WebGL canvas render target size matched with
+      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
+      // Set this to false if you want to decouple this synchronization from
+      // happening inside the engine, and you would instead like to size up
+      // the canvas DOM size and WebGL render target sizes yourself.
+      // config.matchWebGLToCanvasSize = false;
+
+      // If you would like all file writes inside Unity Application.persistentDataPath
+      // directory to automatically persist so that the contents are remembered when
+      // the user revisits the site the next time, uncomment the following line:
+      // config.autoSyncPersistentDataPath = true;
+      // This autosyncing is currently not the default behavior to avoid regressing
+      // existing user projects that might rely on the earlier manual
+      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
+      // expected to change.
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
+
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+        document.querySelector("#unity-container").className = "unity-mobile";
+        canvas.className = "unity-mobile";
+
+        // To lower canvas resolution on mobile devices to gain some
+        // performance, uncomment the following line:
+        // config.devicePixelRatio = 1;
+
+
+      } else {
+        // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
+        fullscreenContainer.style.width = "960px";
+        fullscreenContainer.style.height = "600px";
+      }
+
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        const loadingContainer = document.querySelector("#unity-loading-container");
+        const progressBarFull = document.querySelector("#unity-progress-bar-full");
+
+        createUnityInstance(canvas, config, (progress) => {
+          if (progress < 1) {
+            loadingContainer.style.display = "block";
+            progressBarFull.style.width = 100 * progress + "%";
+          } else {
+            loadingContainer.style.display = "none";
+          }
+        }).then((unityInstance) => {
+		window.unityInstance = unityInstance;
+                document.querySelector("#unity-fullscreen-button").onclick = () => {
+                  unityInstance.SetFullscreen(1);
+                };
+
+              }).catch((message) => {
+                alert(message);
+              });
+            };
+
+      document.body.appendChild(script);
+
+    </script>
+
+	  <script type="module">
+		  import { initializeApp } from
+		  "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+		  import { getAuth, signInAnonymously } from
+		  "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+
+		  import { getDatabase, ref, set, get } from
+		  "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
+
+		  const firebaseConfig = {
+		  apiKey: "AIzaSyA4lZGYqcqG3XahojwTzYHWv1ZB3jika-o",
+		  authDomain: "record-cc96d.firebaseapp.com",
+		  databaseURL: "https://record-cc96d-default-rtdb.asia-southeast1.firebasedatabase.app",
+		  projectId: "record-cc96d",
+		  appId: "1:195275366954:web:7e8242be815061920d953"
+		  };
+
+		  const app = initializeApp(firebaseConfig);
+
+		  window.firebaseAuth = getAuth(app);
+		  window.firebaseDatabase = getDatabase(app);
+		  window.firebaseSignInAnonymously = signInAnonymously;
+
+		  window.firebaseSaveRecord = async function(nickname, score, speed) {
+		  const uid = window.firebaseUserId;
+
+		  if (!uid) {
+		  console.error("[Firebase] 로그인 전이므로 저장할 수 없습니다.");
+		  return;
+		  }
+
+		  const recordRef = ref(
+		  window.firebaseDatabase,
+		  "leaderboard/" + uid
+		  );
+
+		  try {
+		  const snapshot = await get(recordRef);
+		  const oldRecord = snapshot.val();
+
+
+		  if (oldRecord && score <= oldRecord.score) {
+			  // 최고 기록은 유지하고 닉네임만 갱신
+			  if (oldRecord.nickname !== nickname) {
+			  await set(recordRef, {
+			  ...oldRecord,
+			  nickname: nickname
+			  });
+
+			  console.log("[Firebase] 닉네임 변경 완료!", nickname);
+			  } else {
+			  console.log("[Firebase] 기존 최고 기록 유지:", oldRecord.score);
+			  }
+
+			  return;
+			  }
+
+
+			  const today = new Date();
+			  const date =
+			  today.getFullYear() + "-" +
+			  String(today.getMonth() + 1).padStart(2, "0") + "-" +
+			  String(today.getDate()).padStart(2, "0");
+
+			  await set(recordRef, {
+			  nickname: nickname,
+			  score: score,
+			  speed: Number(speed.toFixed(2)),
+			  date: date
+			  });
+
+			  console.log("[Firebase] 실제 기록 저장 성공!", score, speed);
+
+			  } catch (error) {
+			  console.error("[Firebase] 기록 저장 실패:", error);
+			  }
+			  };
+
+
+
+
+			  signInAnonymously(window.firebaseAuth)
+			  .then((result) => {
+			  const uid = result.user.uid;
+
+			  console.log(
+			  "[Firebase] 익명 로그인 성공! UID:",
+			  uid
+			  );
+
+			  // 로그인한 사용자의 UID를 보관
+			  window.firebaseUserId = uid;
+
+			  console.log("[Firebase] 온라인 기록 저장 준비 완료!");
+			  })
+			  .catch((error) => {
+			  console.error(
+			  "[Firebase] 익명 로그인 실패:",
+			  error.code,
+			  error.message
+			  );
+			  });
+
+
+
+
+
+			  window.firebaseLoadLeaderboard = async function() {
+			  const uid = window.firebaseUserId;
+
+			  if (!uid) {
+			  console.error("[Firebase] 로그인 전이므로 랭킹을 조회할 수 없습니다.");
+			  return;
+			  }
+
+			  try {
+			  const leaderboardRef = ref(
+			  window.firebaseDatabase,
+			  "leaderboard"
+			  );
+
+			  const snapshot = await get(leaderboardRef);
+			  const records = snapshot.val() || {};
+
+			  const ranking = Object.entries(records).map(([userId, record]) => ({
+			  uid: userId,
+			  nickname: record.nickname || "Unknown",
+			  score: Number(record.score) || 0,
+			  speed: Number(record.speed) || 0,
+			  date: record.date || ""
+			  }));
+
+			  ranking.sort((a, b) =>
+			  b.score - a.score || b.speed - a.speed
+			  );
+
+			  const top10 = ranking.slice(0, 10);
+			  const myRank = ranking.findIndex(record => record.uid === uid);
+
+			  const result = {
+			  top10: top10,
+			  myRecord: myRank >= 0 ? ranking[myRank] : null,
+			  myRank: myRank >= 0 ? myRank + 1 : null
+			  };
+
+			  console.log("[Firebase] 랭킹 조회 성공!", result);
+			  return result;
+
+			  } catch (error) {
+			  console.error("[Firebase] 랭킹 조회 실패:", error);
+			  return null;
+			  }
+			  };
+
+			  console.log("[Firebase] SDK 초기화 성공!");
+		  </script>
+
+	  <script>
+		  window.openKoreanNicknameInput = function(currentNickname) {
+		  const nickname = prompt(
+		  "닉네임을 입력하세요 (최대 12자)",
+		  currentNickname || ""
+		  );
+
+		  // 취소 버튼을 누르면 변경하지 않음
+		  if (nickname === null) return;
+
+		  const result = nickname.trim().slice(0, 12);
+
+		  // Unity로 입력한 닉네임 전달
+		  if (window.unityInstance) {
+		  window.unityInstance.SendMessage(
+		  "MainMenuController",
+		  "SetNicknameFromWeb",
+		  result
+		  );
+		  } else {
+		  console.error("[Nickname] Unity 인스턴스를 찾을 수 없습니다.");
+		  }
+		  };
+	  </script>
+
+  </body>
+</html>
